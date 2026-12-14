@@ -1,0 +1,45 @@
+{
+  "id": "org.ejemplo.filmoteca",
+  "version": "1.0.0",
+  "name": "Filmoteca de ejemplo",
+  "description": "Manifiesto ficticio para probar el visor.",
+  "resources": [
+    "catalog"
+  ],
+  "types": [
+    "movie",
+    "series"
+  ],
+  "catalogs": [
+    {
+      "type": "movie",
+      "id": "clasicos",
+      "name": "Clásicos restaurados",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Drama",
+            "Comedia"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "series",
+      "id": "series-cortas",
+      "name": "Series de una temporada"
+    },
+    {
+      "type": "movie",
+      "id": "buscador",
+      "name": "Buscar en la filmoteca",
+      "extra": [
+        {
+          "name": "search",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

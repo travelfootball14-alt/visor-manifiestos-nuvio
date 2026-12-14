@@ -1,0 +1,11 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {EJEMPLO,EJEMPLO_CON_FALLOS} from './src/manifiesto.mjs';
+const ruta = x => new URL(x, import.meta.url);
+const leer = x => readFile(ruta(x), 'utf8');
+const css = await leer('src/estilo.css');
+const js = (await leer('src/manifiesto.mjs')) + '\n' + (await leer('src/interfaz.js'));
+const hash = texto => createHash('sha256').update(texto).digest('base64');
+const campos = {CSS_HASH: hash(css), JS_HASH: hash(js), CSS: css, JS: js};
+const html = (await leer('src/plantilla.html')).replace(/__(CSS_HASH|JS_HASH|CSS|JS)__/g, (_, clave) => campos[clave]);
+await Promise.all([writeFile(ruta('index.html'), html), writeFile(ruta('ejemplos/valido.json'), EJEMPLO+'\n'), writeFile(ruta('ejemplos/con-fallos.json'), EJEMPLO_CON_FALLOS+'\n')]);

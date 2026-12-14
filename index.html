@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-SR2u38Y0LmsexaZDKSLgKP4FQHrcae9gxN9WCKTJeeY='; script-src 'sha256-PH20IE2tKgzdE5TtzWEd4pRH15yEzwa1XJsomrn4v4w='; form-action 'none'; base-uri 'none'">
+<title>Visor de manifiestos para Nuvio</title>
+<style>:root { color-scheme:light; font:16px/1.55 system-ui,sans-serif; color:#221f22; background:#f3efeb; }
+body { margin:0; }
+main { max-width:1050px; margin:auto; background:#fff; padding:clamp(16px,4vw,48px); min-height:100vh; box-sizing:border-box; }
+h1,h2,p { margin:0 0 .7rem; }
+h1 { font:600 clamp(1.9rem,5vw,3rem)/1.06 Georgia,serif; max-width:22ch; }
+h2 { font:600 1.25rem/1.2 Georgia,serif; }
+.pestana,#privacidad,footer { color:#514b50; font-size:.9rem; }
+.pestana { font-weight:600; letter-spacing:.055em; }
+.columnas { display:grid; gap:1.6rem; margin:1.5rem 0 1rem; grid-template-columns:minmax(0,1fr); }
+@media(min-width:760px) { .columnas { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem; } }
+label { display:block; font-weight:650; }
+textarea { box-sizing:border-box; width:100%; min-height:11rem; border:1px solid #a49d9d; border-radius:5px; color:inherit; font:1rem/1.5 ui-monospace,monospace; padding:.65rem; resize:vertical; }
+.acciones { display:flex; flex-wrap:wrap; gap:.45rem; margin:.65rem 0; }
+button { border:1px solid #a49d9d; padding:.45rem .65rem; min-height:44px; border-radius:4px; background:#fff; color:inherit; cursor:pointer; font:inherit; }
+#revisar { background:#18493f; color:white; border-color:#18493f; }
+:focus-visible { outline:2px solid #164439; outline-offset:2px; }
+#estado,.nombre { font-weight:650; }
+.filas,.incidencias { list-style:none; padding:0; }
+.filas li { display:grid; grid-template-columns:2em minmax(0,1fr); border-top:1px solid #ded8d6; padding:.45rem 0; }
+.filas li p,.incidencias p { margin:0; }
+.filas li span,.filas li p,.filas li div > div { color:#514b50; font-size:.9rem; }
+#salida { overflow-wrap:anywhere; }
+.incidencias li { border-left:3px solid #a78957; padding:0 .5rem; margin:.45rem 0; }
+.incidencias .error { border-color:#a51924; }
+footer { border-top:1px solid #ded8d6; padding-top:1rem; }
+a { color:#174d41; }
+.archivo { display:inline-flex; position:relative; align-items:center; min-height:44px; padding:.45rem .65rem; box-sizing:border-box; border:1px solid #a49d9d; border-radius:4px; font-weight:400; cursor:pointer; }
+.archivo input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.archivo:focus-within { outline:2px solid #164439; outline-offset:2px; }
+#estado { padding:.6rem .8rem; background:#edf3ef; border-left:3px solid #487970; border-radius:4px; }
+#archivoError { color:#a51924; }
+.recuento { color:#514b50; font-size:.88rem; }
+.etiqueta { display:inline-block; border-radius:3px; padding:.05rem .35rem; background:#f3efeb; margin:.25rem 0 .1rem; }
+.filas li .etiqueta[data-required="true"] { font-weight:600; border:1px solid #a49d9d; }
+.filas li small { display:block; }
+</style>
+</head>
+<body><main>
+<header><p class="pestana">Herramienta independiente · 0.2</p><h1>Visor de manifiestos para Nuvio</h1><p>Revisa el JSON de un complemento y ve los catálogos que declara. No cambia tu Nuvio.</p></header>
+<div class="columnas"><section aria-labelledby="entrada">
+<h2 id="entrada">1. Editor JSON</h2>
+<label for="json">Pega el contenido de manifest.json o abre un archivo local de hasta 256 KiB.</label>
+<textarea id="json" rows="10" aria-describedby="privacidad" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Pega el JSON, no el enlace."></textarea>
+<div class="acciones"><button type="button" id="revisar">Revisar JSON</button><label class="archivo">Abrir archivo JSON<input type="file" id="archivo" accept=".json,application/json,text/plain" aria-label="Abrir archivo JSON"></label><button type="button" id="valido">Ejemplo válido</button><button type="button" id="fallos">Ejemplo con fallos</button><button type="button" id="borrar">Borrar</button></div>
+<p id="archivoError" role="alert" hidden></p><p id="privacidad">Se revisa en este navegador. La página no envía ni guarda el texto. No pegues claves ni enlaces de acceso.</p>
+</section><section aria-labelledby="resultado"><h2 id="resultado">2. Informe del manifiesto</h2><p id="estado" role="status"></p><div id="salida"></div></section></div>
+<footer><h2>Qué comprueba</h2><p>Muestra catálogos y filtros declarados en el manifiesto. No valida perfiles de Nuvio o Xperience, ni comprueba la pantalla real, imágenes, reproducción o instalación. No abre enlaces que aparezcan en el JSON.</p>
+<p><a href="https://nuvio.wiki/integrations/addons" rel="noreferrer">Guía de Nuvio</a> · <a href="https://stremio.github.io/stremio-addon-sdk/api/responses/manifest.html" rel="noreferrer">Formato Stremio</a></p></footer>
+</main><script type="module">export const LIMITE = 256 * 1024;
+const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const texto = x => typeof x === 'string' && x.trim().length > 0;
+const listaTexto = x => Array.isArray(x) && x.every(texto);
+const propio = (o, k) => Object.hasOwn(o, k);
+const tiposConocidos = {movie: 'Películas', series: 'Series', tv: 'TV', channel: 'Canales'};
+const tipoVisible = t => propio(tiposConocidos, t) ? tiposConocidos[t] : t;
+const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+
+export function analizar(entrada) {
+  const informe = { estado: 'resultado', errores: 0, avisos: 0, incidencias: [], complemento: null, filas: [] };
+  const anotar = (nivel, campo, detalle) => {
+    informe[nivel === 'error' ? 'errores' : 'avisos']++;
+    if (informe.incidencias.length < 80) informe.incidencias.push({nivel, campo, detalle});
+  };
+  const error = (campo, detalle) => anotar('error', campo, detalle);
+  const aviso = (campo, detalle) => anotar('aviso', campo, detalle);
+  if (typeof entrada !== 'string') { error('JSON', 'Usa texto JSON.'); return informe; }
+  if (new TextEncoder().encode(entrada).length > LIMITE) { error('JSON', 'El texto supera 256 KiB. Prueba con un manifiesto más pequeño.'); return informe; }
+  const limpio = entrada.trim();
+  if (!limpio) { informe.estado = 'vacio'; return informe; }
+  if (/^(https?:\/\/|stremio:\/\/)/i.test(limpio)) {
+    error('JSON', 'Has pegado un enlace. Este visor solo admite el contenido JSON y nunca abre enlaces.'); return informe;
+  }
+  let m;
+  try { m = JSON.parse(limpio); } catch { error('JSON', 'El JSON no se puede leer. Revisa las comas, las llaves y las comillas dobles.'); return informe; }
+  if (!obj(m)) { error('JSON', 'Se esperaba un objeto con campos como id, name y catalogs, no una lista ni un valor suelto.'); return informe; }
+  const exigirTexto = (o, clave, ruta = '') => {
+    if (!texto(o[clave])) { error(ruta + clave, 'Es obligatorio y debe contener texto.'); return false; }
+    return true;
+  };
+  const opcionalLista = (o, clave, ruta = '') => {
+    if (propio(o, clave) && !listaTexto(o[clave])) error(ruta + clave, 'Debe ser una lista de textos no vacíos.');
+  };
+  for (const campo of ['id', 'name', 'description', 'version']) exigirTexto(m, campo);
+  if (texto(m.id) && !/^[^.\s]+(?:\.[^.\s]+)+$/.test(m.id)) aviso('id', 'La documentación describe identificadores separados por puntos, como org.ejemplo.cine.');
+  if (texto(m.version) && !semver.test(m.version)) error('version', 'Usa una versión semántica, como 1.2.0 o 1.2.0-beta.1.');
+  if (!listaTexto(m.types)) error('types', 'Debe ser una lista de tipos, por ejemplo ["movie", "series"].');
+  opcionalLista(m, 'idPrefixes');
+  const recursos = new Set();
+  if (!Array.isArray(m.resources)) error('resources', 'Debe ser una lista de nombres de recursos u objetos de recurso.');
+  else m.resources.forEach((r, i) => {
+    const ruta = `resources[${i}]`;
+    if (texto(r)) recursos.add(r);
+    else if (obj(r)) {
+      if (exigirTexto(r, 'name', `${ruta}.`)) recursos.add(r.name);
+      if (!listaTexto(r.types)) error(`${ruta}.types`, 'En un recurso declarado como objeto, incluye una lista de tipos.');
+      opcionalLista(r, 'idPrefixes', `${ruta}.`);
+    } else error(ruta, 'Usa un nombre de recurso o un objeto con name y types.');
+  });
+  if (texto(m.name)) informe.complemento = {nombre: m.name, version: texto(m.version) ? m.version : null, recursos: [...recursos].slice(0, 12), tipos: listaTexto(m.types) ? m.types.slice(0, 12).map(tipoVisible) : []};
+  if (!Array.isArray(m.catalogs)) { error('catalogs', 'Debe ser una lista. Usa [] si el complemento no incluye catálogos.'); return informe; }
+  if (m.catalogs.length && Array.isArray(m.resources) && !recursos.has('catalog')) aviso('resources', 'Hay catálogos, pero no se declara el recurso catalog.');
+  const vistos = new Map();
+  m.catalogs.forEach((c, i) => {
+    const ruta = `catalogs[${i}]`;
+    if (!obj(c)) { error(ruta, 'Cada catálogo debe ser un objeto.'); return; }
+    const id = exigirTexto(c, 'id', `${ruta}.`);
+    const nombre = exigirTexto(c, 'name', `${ruta}.`);
+    const tipo = exigirTexto(c, 'type', `${ruta}.`);
+    if (id) {
+      if (vistos.has(c.id)) aviso(`${ruta}.id`, `El identificador se repite en catalogs[${vistos.get(c.id)}].`);
+      else vistos.set(c.id, i);
+    }
+    if (tipo && listaTexto(m.types) && !m.types.includes(c.type)) aviso(`${ruta}.type`, 'El tipo no aparece en la lista principal types.');
+    const filtros = [];
+    const extraVistos = new Set();
+    let filtrosLegibles = true;
+    if (propio(c, 'extra') && !Array.isArray(c.extra)) {
+      error(`${ruta}.extra`, 'Debe ser una lista de filtros.'); filtrosLegibles = false;
+    }
+    if (Array.isArray(c.extra)) c.extra.forEach((f, j) => {
+      const p = `${ruta}.extra[${j}]`;
+      if (!obj(f)) { error(p, 'Cada filtro debe ser un objeto.'); filtrosLegibles = false; return; }
+      const fNombre = exigirTexto(f, 'name', `${p}.`);
+      if (fNombre) {
+        if (extraVistos.has(f.name)) aviso(`${p}.name`, 'Este filtro ya se declara en el mismo catálogo.');
+        extraVistos.add(f.name);
+      }
+      const fValido = !propio(f, 'isRequired') || typeof f.isRequired === 'boolean';
+      if (!fValido) error(`${p}.isRequired`, 'Usa true o false, sin comillas.');
+      if (!fNombre || !fValido) filtrosLegibles = false;
+      opcionalLista(f, 'options', `${p}.`);
+      if (propio(f, 'optionsLimit') && (!Number.isInteger(f.optionsLimit) || f.optionsLimit < 1)) aviso(`${p}.optionsLimit`, 'Revisa el límite de opciones: normalmente es un entero positivo.');
+      if (fNombre && fValido) filtros.push({ nombre: f.name, obligatorio: f.isRequired === true, opciones: listaTexto(f.options) ? f.options.slice(0, 10) : [], opcionesOmitidas: listaTexto(f.options) ? Math.max(0, f.options.length - 10) : 0 });
+    });
+    if (id && nombre && tipo && informe.filas.length < 60) informe.filas.push({posicion: i + 1, nombre: c.name, tipo: tipoVisible(c.type), filtros: filtros.slice(0, 20), filtrosOmitidos: Math.max(0, filtros.length - 20), filtrosLegibles, requiereFiltro: filtros.some(k => k.obligatorio)});
+  });
+  informe.totalDeclarados = m.catalogs.length;
+  informe.totalSinFiltroObligatorio = informe.filas.filter(f => f.filtrosLegibles && !f.requiereFiltro).length;
+  return informe;
+}
+
+export const EJEMPLO = JSON.stringify({
+  id: 'org.ejemplo.filmoteca', version: '1.0.0', name: 'Filmoteca de ejemplo',
+  description: 'Manifiesto ficticio para probar el visor.', resources: ['catalog'], types: ['movie', 'series'],
+  catalogs: [
+    {type: 'movie', id: 'clasicos', name: 'Clásicos restaurados', extra: [{name: 'genre', options: ['Drama', 'Comedia']}]},
+    {type: 'series', id: 'series-cortas', name: 'Series de una temporada'},
+    {type: 'movie', id: 'buscador', name: 'Buscar en la filmoteca', extra: [{name: 'search', isRequired: true}]},
+  ],
+}, null, 2);
+const conFallos = JSON.parse(EJEMPLO);
+conFallos.version = 'uno';
+conFallos.catalogs[1].id = 'clasicos';
+conFallos.catalogs[2].extra[0].isRequired = 'sí';
+export const EJEMPLO_CON_FALLOS = JSON.stringify(conFallos, null, 2);
+
+const editor = document.querySelector('#json');
+const estado = document.querySelector('#estado');
+const salida = document.querySelector('#salida');
+const filtrosNombre = new Map([['search','Búsqueda'],['genre','Género'],['skip','Paginación']]);
+let revisado = '';
+let carga = 0;
+const mensaje = document.querySelector('#archivoError');
+function errorArchivo(s = '') { mensaje.textContent = s; mensaje.hidden = !s; }
+function elemento(etiqueta, texto, clase) {
+  const nodo = document.createElement(etiqueta);
+  if (texto) nodo.textContent = texto;
+  if (clase) nodo.className = clase;
+  return nodo;
+}
+function revisar() {
+  const r = analizar(editor.value);
+  revisado = editor.value;
+  salida.replaceChildren();
+  estado.textContent = r.estado === 'vacio' ? 'No hay JSON para revisar.' : r.errores || r.avisos ?
+    `${r.errores} ${r.errores === 1 ? 'error' : 'errores'} · ${r.avisos} ${r.avisos === 1 ? 'aviso' : 'avisos'}` : 'Sin errores en los campos revisados';
+  if (r.estado !== 'vacio' && r.totalDeclarados !== undefined) {
+    salida.append(elemento('p', `${r.errores} errores · ${r.avisos} avisos · ${r.totalDeclarados} catálogos declarados`, 'recuento'));
+  }
+  if (r.incidencias.length) {
+    const lista = elemento('ul', '', 'incidencias');
+    for (const i of r.incidencias) {
+      const li = elemento('li', '', i.nivel);
+      li.append(elemento('strong', `${i.nivel === 'error' ? 'Error' : 'Aviso'} · ${i.campo}`), elemento('p', i.detalle));
+      lista.append(li);
+    }
+    salida.append(lista);
+  }
+  if (r.errores + r.avisos > r.incidencias.length) salida.append(elemento('p', `Se muestran las primeras ${r.incidencias.length} incidencias.`));
+  if (r.complemento) salida.append(elemento('p', `${r.complemento.nombre}${r.complemento.version ? ' · '+r.complemento.version : ''}`, 'nombre'));
+  if (r.filas.length) {
+    const filas = elemento('ol', '', 'filas'); filas.setAttribute('aria-label', 'Catálogos en el orden declarado');
+    for (const f of r.filas) {
+      const row = elemento('li'); const datos = elemento('div');
+      datos.append(elemento('strong', f.nombre), elemento('div', f.tipo));
+      if (!f.filtrosLegibles || !f.filtros.length) datos.append(elemento('p', f.filtrosLegibles ? 'Sin filtros declarados' : 'No se han podido leer todos los filtros.'));
+      else for (const k of f.filtros) {
+        const etiqueta = elemento('span', `${filtrosNombre.get(k.nombre) || k.nombre}: ${k.obligatorio ? 'obligatorio' : 'opcional'}`, 'etiqueta');
+        etiqueta.dataset.required = k.obligatorio;
+        const linea = elemento('p'); linea.append(etiqueta);
+        if (k.opciones.length) linea.append(elemento('small', k.opciones.join(', ') + (k.opcionesOmitidas ? ` (+${k.opcionesOmitidas})` : '')));
+        datos.append(linea);
+      }
+      if (f.filtrosOmitidos) datos.append(elemento('p', `Otros filtros no mostrados: ${f.filtrosOmitidos}.`));
+      row.append(elemento('span', String(f.posicion).padStart(2, '0')), datos); filas.append(row);
+    }
+    salida.append(elemento('h3','Catálogos declarados'), elemento('p', `${r.totalSinFiltroObligatorio} de ${r.filas.length} filas mostradas no requieren un filtro declarado.`, 'recuento'), filas);
+  }
+  if (r.totalDeclarados === 0) salida.append(elemento('p', 'El complemento no declara catálogos.'));
+  if (r.totalDeclarados > r.filas.length) salida.append(elemento('p', `Se muestran ${r.filas.length} de ${r.totalDeclarados} catálogos declarados. Las filas ilegibles o que superan el límite de 60 no se muestran.`));
+}
+function cargar(texto) { carga++; errorArchivo(); editor.value = texto; revisar(); }
+document.querySelector('#archivo').addEventListener('change', async e => {
+  const archivo = e.target.files?.[0]; e.target.value = ''; if (!archivo) return;
+  const turno = ++carga;
+  if (archivo.size > LIMITE) { errorArchivo('El archivo supera el límite de 256 KiB.'); return; }
+  try { const texto = await archivo.text(); if (turno === carga) cargar(texto); }
+  catch { if (turno === carga) errorArchivo('No se ha podido leer el archivo. Pega el JSON en el editor.'); }
+});
+for (const [id, fn] of [['revisar', revisar], ['valido', () => cargar(EJEMPLO)], ['fallos', () => cargar(EJEMPLO_CON_FALLOS)], ['borrar', () => cargar('')]]) document.getElementById(id).addEventListener('click', fn);
+editor.addEventListener('input', () => { carga++; errorArchivo(); if (editor.value === revisado) revisar(); else { estado.textContent = 'Hay cambios sin revisar.'; salida.replaceChildren(); } });
+editor.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); revisar(); } });
+cargar(EJEMPLO);
+</script></body>
+</html>

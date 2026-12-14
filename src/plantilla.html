@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-__CSS_HASH__'; script-src 'sha256-__JS_HASH__'; form-action 'none'; base-uri 'none'">
+<title>Visor de manifiestos para Nuvio</title>
+<style>__CSS__</style>
+</head>
+<body><main>
+<header><p class="pestana">Herramienta independiente · 0.2</p><h1>Visor de manifiestos para Nuvio</h1><p>Revisa el JSON de un complemento y ve los catálogos que declara. No cambia tu Nuvio.</p></header>
+<div class="columnas"><section aria-labelledby="entrada">
+<h2 id="entrada">1. Editor JSON</h2>
+<label for="json">Pega el contenido de manifest.json o abre un archivo local de hasta 256 KiB.</label>
+<textarea id="json" rows="10" aria-describedby="privacidad" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Pega el JSON, no el enlace."></textarea>
+<div class="acciones"><button type="button" id="revisar">Revisar JSON</button><label class="archivo">Abrir archivo JSON<input type="file" id="archivo" accept=".json,application/json,text/plain" aria-label="Abrir archivo JSON"></label><button type="button" id="valido">Ejemplo válido</button><button type="button" id="fallos">Ejemplo con fallos</button><button type="button" id="borrar">Borrar</button></div>
+<p id="archivoError" role="alert" hidden></p><p id="privacidad">Se revisa en este navegador. La página no envía ni guarda el texto. No pegues claves ni enlaces de acceso.</p>
+</section><section aria-labelledby="resultado"><h2 id="resultado">2. Informe del manifiesto</h2><p id="estado" role="status"></p><div id="salida"></div></section></div>
+<footer><h2>Qué comprueba</h2><p>Muestra catálogos y filtros declarados en el manifiesto. No valida perfiles de Nuvio o Xperience, ni comprueba la pantalla real, imágenes, reproducción o instalación. No abre enlaces que aparezcan en el JSON.</p>
+<p><a href="https://nuvio.wiki/integrations/addons" rel="noreferrer">Guía de Nuvio</a> · <a href="https://stremio.github.io/stremio-addon-sdk/api/responses/manifest.html" rel="noreferrer">Formato Stremio</a></p></footer>
+</main><script type="module">__JS__</script></body>
+</html>
